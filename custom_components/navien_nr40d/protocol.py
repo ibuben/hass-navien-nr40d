@@ -13,9 +13,11 @@ from dataclasses import dataclass
 try:
     from .const import (
         CURRENT_MODES,
+        DHW_LEVELS,
         DHW_TEMP_MAX,
         DHW_TEMP_MIN,
         ERROR_KEYS,
+        MODE_HOT_WATER_ONLY,
         MODE_POWER_OFF,
         ROOM_TEMP_MAX,
         ROOM_TEMP_MIN,
@@ -25,9 +27,11 @@ try:
 except ImportError:  # unittest without the Home Assistant package
     from const import (
         CURRENT_MODES,
+        DHW_LEVELS,
         DHW_TEMP_MAX,
         DHW_TEMP_MIN,
         ERROR_KEYS,
+        MODE_HOT_WATER_ONLY,
         MODE_POWER_OFF,
         ROOM_TEMP_MAX,
         ROOM_TEMP_MIN,
@@ -81,12 +85,32 @@ class DeviceCaps:
     room_temp_max: float = ROOM_TEMP_MAX
     water_temp_min: float = WATER_TEMP_MIN
     water_temp_max: float = WATER_TEMP_MAX
-    dhw_temp_min: float = DHW_TEMP_MIN
-    dhw_temp_max: float = DHW_TEMP_MAX
+    dhw_temp_min: float | None = DHW_TEMP_MIN
+    dhw_temp_max: float | None = DHW_TEMP_MAX
     outdoor_display: int = 0
     outdoor_control: int = 0
     outdoor_heat_stop: int = 0
     raw: str = ""
+    dhw_level_supported: bool = False
+    dhw_temperature_supported: bool = False
+    dhw_min_raw: int = 0
+    dhw_max_raw: int = 0
+
+    @property
+    def hot_water_only_supported(self) -> bool:
+        """Status support for the observed profile, not command verification."""
+        return self.dhw_level_supported
+
+    @property
+    def domestic_dhw_control_verified(self) -> bool:
+        """Only the controller/firmware profile captured on 2026-12-20."""
+        return (
+            self.dhw_level_supported
+            and not self.dhw_temperature_supported
+            and (self.model_code, self.type_code, self.nation_code) == (0x55, 0x00, 0x01)
+            and (self.room_con_ver, self.main_ver, self.main_sub_ver) == (0x0C, 0x10, 0x00)
+            and (self.dhw_min_raw, self.dhw_max_raw) == (1, 3)
+        )
 
 
 @dataclass
@@ -96,12 +120,15 @@ class NavienStatus:
     current_mode: str = "off"
     current_mode_raw: int = MODE_POWER_OFF
     power: bool = False
-    heating: bool = False
+    heating: bool | None = False
     operate_mode_raw: int = 0
     room_temp: float = 0.0
     room_target: float = 21.0
     water_target: float = 50.0
-    dhw_target: float = 50.0
+    dhw_target: float | None = 50.0
+    dhw_target_raw: int = 0
+    dhw_level: int | None = None
+    flame: bool | None = None
     heat_level: int = 0
     quick_hot_water: int = 0
     outdoor_temp: float = 0.0
@@ -174,6 +201,16 @@ class FrameParser:
 
 def decode_device(data: bytes) -> DeviceCaps:
     payload = data.ljust(33, b"\x00")
+    # Match the observed domestic profile and advertised raw DHW bounds; a
+    # model code by itself is not evidence of a stepped DHW capability.
+    level_supported = (
+        len(data) >= 23
+        and (payload[0], payload[1], payload[3]) == (0x55, 0x00, 0x01)
+        and (payload[21], payload[22]) == (1, 3)
+    )
+    temperature_supported = (
+        len(data) >= 23 and 3 < payload[21] <= payload[22]
+    )
     return DeviceCaps(
         model_code=payload[0],
         type_code=payload[1],
@@ -185,8 +222,12 @@ def decode_device(data: bytes) -> DeviceCaps:
         room_temp_max=payload[12] / 2,
         water_temp_min=payload[14] / 2,
         water_temp_max=payload[15] / 2,
-        dhw_temp_min=payload[21] / 2,
-        dhw_temp_max=payload[22] / 2,
+        dhw_temp_min=payload[21] / 2 if temperature_supported else None,
+        dhw_temp_max=payload[22] / 2 if temperature_supported else None,
+        dhw_min_raw=payload[21],
+        dhw_max_raw=payload[22],
+        dhw_level_supported=level_supported,
+        dhw_temperature_supported=temperature_supported,
         outdoor_display=payload[26],
         outdoor_control=payload[27],
         outdoor_heat_stop=payload[28],
@@ -203,22 +244,42 @@ def decode_outdoor_temp(data: bytes) -> float:
         return 0.0
 
 
-def decode_status(data: bytes) -> NavienStatus:
+def decode_status(data: bytes, device: DeviceCaps | None = None) -> NavienStatus:
     payload = data.ljust(29, b"\x00")
     error = (payload[7] << 8) | payload[6]
     mode = payload[8]
+    operate = payload[9]
+    dhw_raw = payload[13]
+    level_supported = bool(device and device.dhw_level_supported)
+    temperature_supported = (
+        device.dhw_temperature_supported if device else dhw_raw > 3
+    )
+    # The existing temperature-profile interpretation is retained. For the
+    # domestic profile (and hot-water-only mode), combustion is not verified.
+    legacy_operating = (
+        operate == 2
+        if temperature_supported and mode != MODE_HOT_WATER_ONLY and operate in (1, 2)
+        else None
+    )
+    heating = (
+        False if mode in (MODE_POWER_OFF, MODE_HOT_WATER_ONLY)
+        else legacy_operating
+    )
     return NavienStatus(
         error_code=error,
         error_key=ERROR_KEYS.get(error, "unknown"),
         current_mode=CURRENT_MODES.get(mode, str(mode)),
         current_mode_raw=mode,
         power=mode != MODE_POWER_OFF,
-        heating=payload[9] == 2,
-        operate_mode_raw=payload[9],
+        heating=heating,
+        operate_mode_raw=operate,
+        flame=legacy_operating,
         room_temp=payload[10] / 2,
         room_target=payload[11] / 2,
         water_target=payload[12] / 2,
-        dhw_target=payload[13] / 2,
+        dhw_target=dhw_raw / 2 if temperature_supported else None,
+        dhw_target_raw=dhw_raw,
+        dhw_level=dhw_raw if level_supported and dhw_raw in DHW_LEVELS.values() else None,
         heat_level=payload[19],
         quick_hot_water=payload[28],
         outdoor_temp=decode_outdoor_temp(payload[2:6]),

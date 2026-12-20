@@ -103,13 +103,25 @@ away_entity: switch.navien_nr40d_away
 
 ## Ограничения этой связки котла и пульта
 
-Пульт сам сообщает, что функции нет, и команды игнорируются:
+На исходной температурной модели следующие функции не поддерживаются:
 
 - летний режим «только ГВС»
 - быстрый нагрев ГВС
 - уставки с половиной градуса (25,5 °C)
 
 Сервисное меню котла (`S.THE`, DIP, датчик улицы `G.oN`) через пульт недоступно — только с панели котла. Недельное расписание в этой версии не пишется: его удобнее держать автоматизациями Home Assistant.
+
+### Korean oil boiler profile
+
+For model 0x55, type 0x00, nation 0x01, room controller 0x0C, main
+0x10 (sub 0), and DHW raw range 1–3, the hot-water-only mode and three
+DHW levels are supported. Other profiles are not enabled for these commands.
+Temperature-based DHW remains available for devices advertising temperature
+bounds. The official server and controller exchanged the commands and status
+responses; HA direct control was checked for hot-water-only, low and high.
+HA medium, actual combustion and hot-water delivery remain unverified.
+Korean translations are included. Captured test frames use synthetic gateway
+IDs and recalculated CRCs.
 
 ## Отладка
 

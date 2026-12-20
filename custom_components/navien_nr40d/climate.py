@@ -17,7 +17,7 @@ from homeassistant.const import ATTR_TEMPERATURE, PRECISION_HALVES, UnitOfTemper
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN, ROOM_TEMP_MAX, ROOM_TEMP_MIN
+from .const import DOMAIN, HEATING_MODE_HOT_WATER_ONLY, ROOM_TEMP_MAX, ROOM_TEMP_MIN
 from .entity import NavienEntity
 
 
@@ -49,13 +49,19 @@ class NavienClimate(NavienEntity, ClimateEntity):
     @property
     def hvac_mode(self) -> HVACMode:
         status = self.status
-        return HVACMode.HEAT if status and status.power else HVACMode.OFF
+        return (
+            HVACMode.HEAT
+            if status and status.power and status.current_mode != HEATING_MODE_HOT_WATER_ONLY
+            else HVACMode.OFF
+        )
 
     @property
-    def hvac_action(self) -> HVACAction:
+    def hvac_action(self) -> HVACAction | None:
         status = self.status
-        if not status or not status.power:
+        if not status or self.hvac_mode == HVACMode.OFF:
             return HVACAction.OFF
+        if status.heating is None:
+            return None
         return HVACAction.HEATING if status.heating else HVACAction.IDLE
 
     @property

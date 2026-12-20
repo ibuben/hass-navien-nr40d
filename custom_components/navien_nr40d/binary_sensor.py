@@ -50,16 +50,16 @@ class NavienFlameSensor(NavienEntity, BinarySensorEntity):
 
     @property
     def available(self) -> bool:
-        return super().available and self.status is not None
+        return super().available and self.status is not None and self.status.flame is not None
 
     @property
-    def is_on(self) -> bool:
+    def is_on(self) -> bool | None:
         status = self.status
-        return bool(status and status.heating)
+        return status.flame if status else None
 
     @property
     def icon(self) -> str:
-        return "mdi:fire" if self.is_on else "mdi:fire-off"
+        return "mdi:fire" if self.is_on else "mdi:fire-off" if self.is_on is False else "mdi:help-circle-outline"
 
 
 class NavienOutdoorSensorPresence(NavienEntity, BinarySensorEntity):
