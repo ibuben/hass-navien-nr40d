@@ -32,19 +32,36 @@ class NavienClimate(NavienEntity, ClimateEntity):
 
     _attr_translation_key = "boiler"
     _attr_hvac_modes = [HVACMode.OFF, HVACMode.HEAT]
-    _attr_preset_modes = [PRESET_NONE, PRESET_AWAY]
     _attr_temperature_unit = UnitOfTemperature.CELSIUS
-    _attr_target_temperature_step = 1
     _attr_precision = PRECISION_HALVES
-    _attr_supported_features = (
-        ClimateEntityFeature.TARGET_TEMPERATURE
-        | ClimateEntityFeature.PRESET_MODE
-        | ClimateEntityFeature.TURN_ON
-        | ClimateEntityFeature.TURN_OFF
-    )
 
     def __init__(self, coordinator) -> None:
         super().__init__(coordinator, "climate")
+
+    @property
+    def _away_supported(self) -> bool:
+        device = self.coordinator.data.device
+        return device is None or device.away_supported
+
+    @property
+    def supported_features(self) -> ClimateEntityFeature:
+        features = (
+            ClimateEntityFeature.TARGET_TEMPERATURE
+            | ClimateEntityFeature.TURN_ON
+            | ClimateEntityFeature.TURN_OFF
+        )
+        if self._away_supported:
+            features |= ClimateEntityFeature.PRESET_MODE
+        return features
+
+    @property
+    def preset_modes(self) -> list[str] | None:
+        return [PRESET_NONE, PRESET_AWAY] if self._away_supported else None
+
+    @property
+    def target_temperature_step(self) -> float:
+        device = self.coordinator.data.device
+        return 0.5 if device and device.half_degree_setpoints else 1
 
     @property
     def hvac_mode(self) -> HVACMode:
@@ -83,7 +100,9 @@ class NavienClimate(NavienEntity, ClimateEntity):
         return device.room_temp_max if device else ROOM_TEMP_MAX
 
     @property
-    def preset_mode(self) -> str:
+    def preset_mode(self) -> str | None:
+        if not self._away_supported:
+            return None
         status = self.status
         return PRESET_AWAY if status and status.current_mode == "away" else PRESET_NONE
 

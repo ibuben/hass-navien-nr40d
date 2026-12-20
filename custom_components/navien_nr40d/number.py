@@ -37,7 +37,10 @@ async def async_setup_entry(
 
 
 class NavienNumber(NavienEntity, NumberEntity):
-    _attr_native_step = 1
+    @property
+    def native_step(self) -> float:
+        device = self.coordinator.data.device
+        return 0.5 if device and device.half_degree_setpoints else 1
     _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
     _attr_mode = NumberMode.SLIDER
 

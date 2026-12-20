@@ -98,6 +98,7 @@ def load_modules():
             "homeassistant.components.binary_sensor", BinarySensorEntity=object,
             BinarySensorDeviceClass=SimpleNamespace(CONNECTIVITY="connectivity"),
         ),
+        "homeassistant.components.switch": module("homeassistant.components.switch", SwitchEntity=object),
         "homeassistant.components.sensor": module(
             "homeassistant.components.sensor", SensorEntity=object,
             SensorDeviceClass=SimpleNamespace(TEMPERATURE="temperature", ENUM="enum"),
@@ -107,5 +108,8 @@ def load_modules():
     with patch.dict(sys.modules, fake):
         return SimpleNamespace(**{
             name: importlib.import_module(f"{package}.{name}")
-            for name in ("const", "protocol", "coordinator", "climate", "binary_sensor", "number", "select", "sensor")
+            for name in (
+                "const", "protocol", "protocol_11001", "coordinator", "climate",
+                "binary_sensor", "entity", "number", "select", "sensor", "switch",
+            )
         })
