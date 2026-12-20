@@ -1,0 +1,274 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Navien NR-40D 설정",
+        "description": "실내 조절기가 Home Assistant에 연결되도록 클라우드 대신 이 호스트로 DNS 또는 공유기 연결을 변경하세요.",
+        "data": {
+          "name": "이름",
+          "host": "수신 주소",
+          "ports": "TCP 포트",
+          "poll_interval": "상태 조회 간격(초)"
+        },
+        "data_description": {
+          "name": "보일러에 표시할 이름입니다.",
+          "host": "실내 조절기의 연결을 수신할 로컬 주소입니다.",
+          "ports": "TCP 포트를 쉼표로 구분하여 입력합니다.",
+          "poll_interval": "조절기의 상태를 조회하는 주기입니다(10~600초)."
+        }
+      }
+    },
+    "error": {
+      "invalid_ports": "쉼표로 구분한 TCP 포트를 하나 이상 입력하세요."
+    },
+    "abort": {
+      "already_configured": "NR-40D 통합이 이미 구성되어 있습니다."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Navien NR-40D 연결 설정",
+        "data": {
+          "name": "이름",
+          "host": "수신 주소",
+          "ports": "TCP 포트",
+          "poll_interval": "상태 조회 간격(초)"
+        },
+        "description": "로컬 연결 및 상태 조회 설정을 변경합니다.",
+        "data_description": {
+          "name": "보일러에 표시할 이름입니다.",
+          "host": "실내 조절기의 연결을 수신할 로컬 주소입니다.",
+          "ports": "TCP 포트를 쉼표로 구분하여 입력합니다.",
+          "poll_interval": "조절기의 상태를 조회하는 주기입니다(10~600초)."
+        }
+      }
+    },
+    "error": {
+      "invalid_ports": "쉼표로 구분한 TCP 포트를 하나 이상 입력하세요."
+    }
+  },
+  "entity": {
+    "climate": {
+      "boiler": {
+        "name": "보일러 난방",
+        "state": {
+          "off": "난방 꺼짐",
+          "heat": "난방"
+        },
+        "state_attributes": {
+          "hvac_action": {
+            "name": "난방 동작",
+            "state": {
+              "off": "난방 꺼짐",
+              "heating": "난방 중",
+              "idle": "대기 중"
+            }
+          },
+          "preset_mode": {
+            "name": "설정 모드",
+            "state": {
+              "none": "없음",
+              "away": "외출"
+            }
+          },
+          "current_temperature": {
+            "name": "현재 실내 온도"
+          },
+          "temperature": {
+            "name": "희망 실내 온도"
+          }
+        }
+      }
+    },
+    "number": {
+      "room_target": {
+        "name": "희망 실내 온도"
+      },
+      "water_temp": {
+        "name": "난방수 온도"
+      },
+      "dhw_temp": {
+        "name": "온수 온도"
+      }
+    },
+    "select": {
+      "heating_mode": {
+        "name": "난방 모드",
+        "state": {
+          "room": "실내 난방",
+          "water": "온돌 난방",
+          "hot_water_only": "온수 전용"
+        },
+        "state_attributes": {
+          "hot_water_only_command_verified": {
+            "name": "온수 전용 제어 명령 검증 여부"
+          }
+        }
+      },
+      "dhw_level": {
+        "name": "온수 단계",
+        "state": {
+          "low": "저온",
+          "medium": "중온",
+          "high": "고온"
+        },
+        "state_attributes": {
+          "command_verified": {
+            "name": "온수 단계 제어 명령 검증 여부"
+          }
+        }
+      }
+    },
+    "switch": {
+      "power": {
+        "name": "보일러 전원",
+        "state": {
+          "off": "전원 꺼짐",
+          "on": "전원 켜짐"
+        }
+      },
+      "away": {
+        "name": "외출 모드",
+        "state": {
+          "off": "외출 해제",
+          "on": "외출"
+        }
+      }
+    },
+    "sensor": {
+      "room_temp": {
+        "name": "실내 온도"
+      },
+      "mode": {
+        "name": "운전 모드",
+        "state": {
+          "off": "전원 꺼짐",
+          "on": "전원 켜짐",
+          "away_off": "외출 해제",
+          "away": "외출",
+          "room": "실내 난방",
+          "water": "온돌 난방",
+          "repeat_reserve": "반복 예약",
+          "circle_reserve": "주기 예약",
+          "simple_reserve": "간편 예약",
+          "hot_water_only": "온수 전용",
+          "unknown": "알 수 없음"
+        },
+        "state_attributes": {
+          "current_mode_raw": {
+            "name": "운전 모드 원시값"
+          },
+          "operate_mode_raw": {
+            "name": "운전 상태 원시값(의미 미검증)"
+          },
+          "dhw_target_raw": {
+            "name": "온수 설정 원시값"
+          }
+        }
+      },
+      "error": {
+        "name": "오류",
+        "state": {
+          "ok": "없음",
+          "unknown": "알 수 없는 오류",
+          "e003": "E003 불꽃 없음 또는 불꽃 감지기 단선",
+          "e004": "E004 잘못된 불꽃 신호",
+          "e012": "E012 연소 중 불꽃 꺼짐",
+          "e016": "E016 열교환기 과열",
+          "e046": "E046 열교환기 과열 센서",
+          "e049": "E049 화재 방지",
+          "e056": "E056 비례 가스 밸브",
+          "e094": "E094 실내 온도 센서",
+          "e109": "E109 송풍기",
+          "e110": "E110 배기 막힘",
+          "e127": "E127 APS 센서",
+          "e157": "E157 APS 호스",
+          "e205": "E205 난방수 온도 센서",
+          "e218": "E218 환수 온도 센서",
+          "e302": "E302 저수위",
+          "e313": "E313 난방 유량 센서",
+          "e407": "E407 온수 온도 센서",
+          "e515": "E515 조절기",
+          "e517": "E517 DIP 스위치 설정",
+          "e594": "E594 EEPROM",
+          "e615": "E615 메모리",
+          "e740": "E740 외기 온도 센서",
+          "e782": "E782 메인 제어판 통신 끊김"
+        },
+        "state_attributes": {
+          "code": {
+            "name": "오류 코드"
+          }
+        }
+      }
+    },
+    "binary_sensor": {
+      "connected": {
+        "name": "조절기 연결",
+        "state": {
+          "off": "연결 끊김",
+          "on": "연결됨"
+        }
+      },
+      "flame": {
+        "name": "불꽃 상태",
+        "state": {
+          "off": "연소 정지",
+          "on": "연소 중"
+        }
+      },
+      "outdoor_sensor": {
+        "name": "외기 센서 연결",
+        "state": {
+          "off": "감지되지 않음",
+          "on": "감지됨"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_control_payload": {
+      "message": "올바르지 않은 제어 명령입니다."
+    },
+    "hot_water_only_unverified": {
+      "message": "온수 전용 전환 명령은 아직 검증되지 않아 전송하지 않았습니다."
+    },
+    "dhw_control_unverified": {
+      "message": "이 기기의 온수 제어 명령은 아직 검증되지 않아 전송하지 않았습니다."
+    },
+    "dhw_limits_unknown": {
+      "message": "온수 온도 설정 범위를 확인할 수 없어 명령을 전송하지 않았습니다."
+    },
+    "temperature_out_of_range": {
+      "message": "{minimum}~{maximum}°C 범위의 온도를 입력하세요."
+    },
+    "invalid_temperature": {
+      "message": "올바른 온도를 입력하세요."
+    },
+    "hot_water_only_unsupported": {
+      "message": "온수 전용 모드를 지원하지 않거나 기기 지원 여부를 확인할 수 없습니다."
+    },
+    "invalid_dhw_level": {
+      "message": "온수 단계는 1, 2, 3 중 하나여야 합니다."
+    },
+    "dhw_level_unsupported": {
+      "message": "온수 단계 설정을 지원하지 않거나 기기 지원 여부를 확인할 수 없습니다."
+    },
+    "invalid_heating_mode": {
+      "message": "알 수 없는 난방 모드입니다: {mode}."
+    },
+    "invalid_dhw_option": {
+      "message": "알 수 없는 온수 단계입니다: {option}."
+    },
+    "cannot_listen": {
+      "message": "NR-40D TCP 수신을 시작할 수 없습니다. 수신 주소와 포트를 확인하세요."
+    },
+    "invalid_ports": {
+      "message": "유효한 TCP 포트를 쉼표로 구분해 하나 이상 입력하세요."
+    },
+    "tcp_send_failed": {
+      "message": "실내 조절기로 데이터를 전송할 수 없습니다. 연결 상태를 확인하세요."
+    }
+  }
+}

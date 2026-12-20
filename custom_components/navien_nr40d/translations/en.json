@@ -9,6 +9,12 @@
           "host": "Listen address",
           "ports": "TCP ports",
           "poll_interval": "Status poll interval (seconds)"
+        },
+        "data_description": {
+          "name": "Display name of the boiler.",
+          "host": "Local address to listen on for incoming controller connections.",
+          "ports": "Comma-separated TCP ports.",
+          "poll_interval": "Interval for querying the controller, from 10 to 600 seconds."
         }
       }
     },
@@ -28,6 +34,13 @@
           "host": "Listen address",
           "ports": "TCP ports",
           "poll_interval": "Status poll interval (seconds)"
+        },
+        "description": "Change local connection and status polling settings.",
+        "data_description": {
+          "name": "Display name of the boiler.",
+          "host": "Local address to listen on for incoming controller connections.",
+          "ports": "Comma-separated TCP ports.",
+          "poll_interval": "Interval for querying the controller, from 10 to 600 seconds."
         }
       }
     },
@@ -38,7 +51,34 @@
   "entity": {
     "climate": {
       "boiler": {
-        "name": "Boiler"
+        "name": "Boiler",
+        "state": {
+          "off": "Heating off",
+          "heat": "Heating"
+        },
+        "state_attributes": {
+          "hvac_action": {
+            "name": "HVAC action",
+            "state": {
+              "off": "Heating off",
+              "heating": "Heating",
+              "idle": "Idle"
+            }
+          },
+          "preset_mode": {
+            "name": "Preset mode",
+            "state": {
+              "none": "None",
+              "away": "Away"
+            }
+          },
+          "current_temperature": {
+            "name": "Current temperature"
+          },
+          "temperature": {
+            "name": "Target temperature"
+          }
+        }
       }
     },
     "number": {
@@ -57,16 +97,43 @@
         "name": "Heating mode",
         "state": {
           "room": "Room temperature",
-          "water": "Heating water"
+          "water": "Heating water",
+          "hot_water_only": "Hot water only"
+        },
+        "state_attributes": {
+          "hot_water_only_command_verified": {
+            "name": "Hot-water-only command verified"
+          }
+        }
+      },
+      "dhw_level": {
+        "name": "Hot water level",
+        "state": {
+          "low": "Low",
+          "medium": "Medium",
+          "high": "High"
+        },
+        "state_attributes": {
+          "command_verified": {
+            "name": "DHW level command verified"
+          }
         }
       }
     },
     "switch": {
       "power": {
-        "name": "Heating"
+        "name": "Boiler power",
+        "state": {
+          "off": "Boiler off",
+          "on": "Boiler on"
+        }
       },
       "away": {
-        "name": "Away mode"
+        "name": "Away mode",
+        "state": {
+          "off": "Away off",
+          "on": "Away"
+        }
       }
     },
     "sensor": {
@@ -85,7 +152,19 @@
           "repeat_reserve": "Repeat timer",
           "circle_reserve": "Cycle timer",
           "simple_reserve": "Simple timer",
-          "hot_water_only": "Hot water only"
+          "hot_water_only": "Hot water only",
+          "unknown": "Unknown"
+        },
+        "state_attributes": {
+          "current_mode_raw": {
+            "name": "Raw mode code"
+          },
+          "operate_mode_raw": {
+            "name": "Raw operation status (meaning unverified)"
+          },
+          "dhw_target_raw": {
+            "name": "Raw hot water setting"
+          }
         }
       },
       "error": {
@@ -116,19 +195,80 @@
           "e615": "E615 Memory",
           "e740": "E740 Outdoor temperature sensor",
           "e782": "E782 No link to main control panel"
+        },
+        "state_attributes": {
+          "code": {
+            "name": "Error code"
+          }
         }
       }
     },
     "binary_sensor": {
       "connected": {
-        "name": "Controller link"
+        "name": "Controller link",
+        "state": {
+          "off": "Disconnected",
+          "on": "Connected"
+        }
       },
       "flame": {
-        "name": "Flame"
+        "name": "Flame",
+        "state": {
+          "off": "Flame off",
+          "on": "Flame on"
+        }
       },
       "outdoor_sensor": {
-        "name": "Outdoor sensor"
+        "name": "Outdoor sensor",
+        "state": {
+          "off": "Not detected",
+          "on": "Detected"
+        }
       }
+    }
+  },
+  "exceptions": {
+    "invalid_control_payload": {
+      "message": "Invalid control command."
+    },
+    "hot_water_only_unverified": {
+      "message": "The hot-water-only command is not verified and was not sent."
+    },
+    "dhw_control_unverified": {
+      "message": "The hot water command is not verified for this device and was not sent."
+    },
+    "dhw_limits_unknown": {
+      "message": "The hot water temperature limits are unknown. The command was not sent."
+    },
+    "temperature_out_of_range": {
+      "message": "Enter a temperature between {minimum} and {maximum} °C."
+    },
+    "invalid_temperature": {
+      "message": "Enter a valid temperature."
+    },
+    "hot_water_only_unsupported": {
+      "message": "Hot-water-only mode is unsupported or the device capability is unknown."
+    },
+    "invalid_dhw_level": {
+      "message": "The hot water level must be 1, 2 or 3."
+    },
+    "dhw_level_unsupported": {
+      "message": "Stepped hot water is unsupported or the device capability is unknown."
+    },
+    "invalid_heating_mode": {
+      "message": "Unknown heating mode: {mode}."
+    },
+    "invalid_dhw_option": {
+      "message": "Unknown hot water level: {option}."
+    },
+    "cannot_listen": {
+      "message": "Unable to start the NR-40D TCP listener. Check the listen address and ports."
+    },
+    "invalid_ports": {
+      "message": "Enter one or more valid TCP ports, separated by commas."
+    },
+    "tcp_send_failed": {
+      "message": "Could not send data to the room controller. Check the connection."
     }
   }
 }

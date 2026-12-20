@@ -35,9 +35,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         parse_ports(entry.options.get(CONF_PORTS, entry.data.get(CONF_PORTS, DEFAULT_PORTS)))
         await coordinator.async_setup()
     except OSError as err:
-        raise ConfigEntryNotReady(f"Cannot listen for the NR-40D: {err}") from err
+        raise ConfigEntryNotReady(translation_domain=DOMAIN, translation_key="cannot_listen") from err
     except ValueError as err:
-        raise ConfigEntryNotReady(str(err)) from err
+        raise ConfigEntryNotReady(translation_domain=DOMAIN, translation_key="invalid_ports") from err
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
     entry.async_on_unload(entry.add_update_listener(_async_reload))

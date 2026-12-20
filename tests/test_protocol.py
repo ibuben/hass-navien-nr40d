@@ -26,7 +26,7 @@ from protocol import (  # noqa: E402
 
 class ProtocolTests(unittest.TestCase):
     def test_roundtrip_frame(self) -> None:
-        original = Frame(2, 3, 1, bytes.fromhex("80a036f34cb54204"), 0xCE, bytes([5, 50]))
+        original = Frame(2, 3, 1, bytes.fromhex("1020304050607080"), 0xCE, bytes([5, 50]))
         encoded = original.encode()
         frames, junk = FrameParser().feed(encoded)
         self.assertEqual(junk, b"")

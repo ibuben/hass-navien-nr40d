@@ -18,7 +18,7 @@ from .const import (
     WATER_TEMP_MIN,
 )
 from .coordinator import NavienCoordinator
-from .entity import NavienEntity
+from .entity import NavienEntity, async_add_capability_entity
 
 
 async def async_setup_entry(
@@ -29,8 +29,10 @@ async def async_setup_entry(
         [
             NavienRoomTempNumber(coordinator),
             NavienWaterTempNumber(coordinator),
-            NavienDhwTempNumber(coordinator),
         ]
+    )
+    async_add_capability_entity(
+        entry, coordinator, async_add_entities, NavienDhwTempNumber, "dhw_temperature_supported"
     )
 
 
@@ -99,14 +101,19 @@ class NavienDhwTempNumber(NavienNumber):
         super().__init__(coordinator, "dhw_temp")
 
     @property
+    def available(self) -> bool:
+        device = self.coordinator.data.device
+        return bool(super().available and device and device.dhw_temperature_supported)
+
+    @property
     def native_min_value(self) -> float:
         device = self.coordinator.data.device
-        return device.dhw_temp_min if device else DHW_TEMP_MIN
+        return device.dhw_temp_min if device and device.dhw_temp_min is not None else DHW_TEMP_MIN
 
     @property
     def native_max_value(self) -> float:
         device = self.coordinator.data.device
-        return device.dhw_temp_max if device else DHW_TEMP_MAX
+        return device.dhw_temp_max if device and device.dhw_temp_max is not None else DHW_TEMP_MAX
 
     @property
     def native_value(self) -> float | None:

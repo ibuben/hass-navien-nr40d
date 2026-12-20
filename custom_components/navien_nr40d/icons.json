@@ -18,8 +18,12 @@
         "default": "mdi:radiator",
         "state": {
           "room": "mdi:home-thermometer",
-          "water": "mdi:radiator"
+          "water": "mdi:radiator",
+          "hot_water_only": "mdi:water-boiler"
         }
+      },
+      "dhw_level": {
+        "default": "mdi:water-thermometer"
       }
     },
     "switch": {

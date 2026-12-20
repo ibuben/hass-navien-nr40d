@@ -35,6 +35,7 @@ MODE_GOOUT_OFF = 3
 MODE_GOOUT_ON = 4
 MODE_INSIDE_HEAT = 5
 MODE_ONDOL_HEAT = 6
+MODE_HOT_WATER_ONLY = 0x0A
 MODE_WATER_SET_TEMP = 11
 
 CURRENT_MODES = {
@@ -47,12 +48,18 @@ CURRENT_MODES = {
     7: "repeat_reserve",
     8: "circle_reserve",
     9: "simple_reserve",
-    10: "hot_water_only",
+    MODE_HOT_WATER_ONLY: "hot_water_only",
 }
 
 HEATING_MODE_ROOM = "room"
 HEATING_MODE_WATER = "water"
+HEATING_MODE_HOT_WATER_ONLY = "hot_water_only"
 HEATING_MODES = (HEATING_MODE_ROOM, HEATING_MODE_WATER)
+
+DHW_LEVEL_LOW = 1
+DHW_LEVEL_MEDIUM = 2
+DHW_LEVEL_HIGH = 3
+DHW_LEVELS = {"low": DHW_LEVEL_LOW, "medium": DHW_LEVEL_MEDIUM, "high": DHW_LEVEL_HIGH}
 
 ERROR_KEYS = {
     0: "ok",
