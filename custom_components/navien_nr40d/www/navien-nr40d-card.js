@@ -1,4 +1,4 @@
-const CARD_VERSION = "0.3.5";
+const CARD_VERSION = "0.4.0";
 const CARD_TYPE = "navien-nr40d-card";
 let activeLanguage;
 
