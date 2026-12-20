@@ -13,13 +13,13 @@
         "data_description": {
           "name": "Display name of the boiler.",
           "host": "Local address to listen on for incoming controller connections.",
-          "ports": "Comma-separated TCP ports. Add 11001 for the NR-35D controller.",
+          "ports": "Comma-separated TCP ports or ranges, e.g. 7000,21001-21003. For the NR-35D add 6000,11000-11010.",
           "poll_interval": "Interval for querying the controller, from 10 to 600 seconds."
         }
       }
     },
     "error": {
-      "invalid_ports": "Enter one or more TCP ports, separated by commas."
+      "invalid_ports": "Enter TCP ports or ranges separated by commas (at most 64 ports)."
     },
     "abort": {
       "already_configured": "The NR-40D integration is already configured."
@@ -39,13 +39,13 @@
         "data_description": {
           "name": "Display name of the boiler.",
           "host": "Local address to listen on for incoming controller connections.",
-          "ports": "Comma-separated TCP ports. Add 11001 for the NR-35D controller.",
+          "ports": "Comma-separated TCP ports or ranges, e.g. 7000,21001-21003. For the NR-35D add 6000,11000-11010.",
           "poll_interval": "Interval for querying the controller, from 10 to 600 seconds."
         }
       }
     },
     "error": {
-      "invalid_ports": "Enter one or more TCP ports, separated by commas."
+      "invalid_ports": "Enter TCP ports or ranges separated by commas (at most 64 ports)."
     }
   },
   "entity": {
@@ -265,7 +265,7 @@
       "message": "Unable to start the NR-40D TCP listener. Check the listen address and ports."
     },
     "invalid_ports": {
-      "message": "Enter one or more valid TCP ports, separated by commas."
+      "message": "Enter valid TCP ports or ranges separated by commas (at most 64 ports)."
     },
     "tcp_send_failed": {
       "message": "Could not send data to the room controller. Check the connection."
