@@ -1,4 +1,4 @@
-"""Controller variant on TCP 11001: frames, decoding and coordinator routing."""
+"""NR-35D controller on TCP 11001: frames, decoding and coordinator routing."""
 
 import asyncio
 from types import SimpleNamespace
@@ -161,6 +161,17 @@ class CoordinatorTests(unittest.IsolatedAsyncioTestCase):
                 await call
             self.assertEqual(ctx.exception.translation_key, "unsupported_by_controller")
         self.assertEqual(self.sent(), [])
+
+    async def test_device_model_is_nr35d(self):
+        updates = []
+        self.hass.device_registry = SimpleNamespace(
+            async_get_device=lambda **_: SimpleNamespace(id="dev", model="NR-40D"),
+            async_update_device=lambda device_id, **changes: updates.append((device_id, changes)),
+        )
+        self.entry.data = {}
+        await self.receive_status()
+        self.assertEqual(self.coordinator.device_info["model"], "NR-35D")
+        self.assertEqual(updates, [("dev", {"model": "NR-35D"})])
 
     async def test_query_sends_hello(self):
         await self.coordinator.async_query()

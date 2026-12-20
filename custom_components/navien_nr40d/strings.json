@@ -13,7 +13,7 @@
         "data_description": {
           "name": "Display name of the boiler.",
           "host": "Local address to listen on for incoming controller connections.",
-          "ports": "Comma-separated TCP ports. Add 11001 for controllers that connect to the cloud on port 11001.",
+          "ports": "Comma-separated TCP ports. Add 11001 for the NR-35D controller.",
           "poll_interval": "Interval for querying the controller, from 10 to 600 seconds."
         }
       }
@@ -39,7 +39,7 @@
         "data_description": {
           "name": "Display name of the boiler.",
           "host": "Local address to listen on for incoming controller connections.",
-          "ports": "Comma-separated TCP ports. Add 11001 for controllers that connect to the cloud on port 11001.",
+          "ports": "Comma-separated TCP ports. Add 11001 for the NR-35D controller.",
           "poll_interval": "Interval for querying the controller, from 10 to 600 seconds."
         }
       }
@@ -271,7 +271,7 @@
       "message": "Could not send data to the room controller. Check the connection."
     },
     "unsupported_by_controller": {
-      "message": "This command is not known for this controller (TCP 11001 protocol)."
+      "message": "This command is not known for the NR-35D controller."
     }
   }
 }

@@ -10,6 +10,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_NAME
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
@@ -100,6 +101,18 @@ class NavienCoordinator(DataUpdateCoordinator[NavienData]):
         )
 
     @property
+    def _model(self) -> str:
+        device = self.data.device
+        return "NR-35D" if device and device.protocol == "11001" else "NR-40D"
+
+    def _sync_device_model(self) -> None:
+        """Entities register the device before the controller reports its type."""
+        registry = dr.async_get(self.hass)
+        entry = registry.async_get_device(identifiers={(DOMAIN, self.entry.entry_id)})
+        if entry and entry.model != self._model:
+            registry.async_update_device(entry.id, model=self._model)
+
+    @property
     def device_info(self) -> DeviceInfo:
         gateway = self.data.gateway_id or ""
         connections: set[tuple[str, str]] = set()
@@ -112,7 +125,7 @@ class NavienCoordinator(DataUpdateCoordinator[NavienData]):
             identifiers={(DOMAIN, self.entry.entry_id)},
             connections=connections,
             manufacturer="KD Navien",
-            model="NR-40D",
+            model=self._model,
             name=self.entry.data.get(CONF_NAME, DEFAULT_NAME),
             sw_version=sw_version,
         )
@@ -215,7 +228,7 @@ class NavienCoordinator(DataUpdateCoordinator[NavienData]):
     async def _accept_11001(
         self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter
     ) -> None:
-        """Connection from the controller variant that uses TCP 11001."""
+        """Connection from the NR-35D controller, which uses TCP 11001."""
         peer = writer.get_extra_info("peername")
         peer_text = f"{peer[0]}:{peer[1]}" if peer else "unknown"
         if self._writer:
@@ -224,7 +237,7 @@ class NavienCoordinator(DataUpdateCoordinator[NavienData]):
         self._variant = "11001"
         self._gw = None
         self._set_data(connected=True, peer=peer_text, device=None, status=None)
-        _LOGGER.info("NR-40D (port %s protocol) connected from %s", p11001.PORT, peer_text)
+        _LOGGER.info("NR-35D connected on port %s from %s", p11001.PORT, peer_text)
         parser = p11001.FrameParser()
         ping_task = self.hass.async_create_background_task(
             self._ping_loop_11001(writer), "navien-nr40d-ping"
@@ -284,6 +297,7 @@ class NavienCoordinator(DataUpdateCoordinator[NavienData]):
                 device=p11001.decode_device(frame),
                 gateway_id=frame.gw.hex(),
             )
+            self._sync_device_model()
 
     async def _control_11001(self, code: int, value: int = 0, seq: int = p11001.SEQ_SETPOINT) -> None:
         if self._writer is None or not self._gw:

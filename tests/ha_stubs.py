@@ -77,6 +77,7 @@ def load_modules():
         "homeassistant.helpers": module("homeassistant.helpers", __path__=[]),
         "homeassistant.helpers.device_registry": module(
             "homeassistant.helpers.device_registry", CONNECTION_NETWORK_MAC="mac", DeviceInfo=dict,
+            async_get=lambda hass: getattr(hass, "device_registry", SimpleNamespace(async_get_device=lambda **_: None)),
         ),
         "homeassistant.helpers.update_coordinator": module(
             "homeassistant.helpers.update_coordinator",
