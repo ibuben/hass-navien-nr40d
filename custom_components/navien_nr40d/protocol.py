@@ -95,7 +95,7 @@ class DeviceCaps:
     dhw_temperature_supported: bool = False
     dhw_min_raw: int = 0
     dhw_max_raw: int = 0
-    # Controller variant: "f7" (ports 7000/21001-21003) or "11001".
+    # Protocol: "f7" (NR-40D, ports 7000/21001-21003) or "11001" (NR-35D).
     protocol: str = "f7"
     away_supported: bool = True
     half_degree_setpoints: bool = False

@@ -16,7 +16,7 @@ async def async_setup_entry(
 ) -> None:
     coordinator = hass.data[DOMAIN][entry.entry_id]
     async_add_entities([NavienPowerSwitch(coordinator)])
-    # The controller on TCP 11001 has no known away command.
+    # The NR-35D (TCP 11001) has no known away command.
     async_add_capability_entity(
         entry, coordinator, async_add_entities, NavienAwaySwitch, "away_supported"
     )

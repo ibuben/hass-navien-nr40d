@@ -1,4 +1,4 @@
-"""Second NR-40D controller variant: the one that talks to the cloud on TCP 11001.
+"""Navien NR-35D room controller: talks to the cloud on TCP 11001.
 
 Contributed by a user from their own capture of the controller's cloud traffic;
 not verified on the maintainer's hardware.
