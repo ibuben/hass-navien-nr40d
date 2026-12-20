@@ -133,7 +133,7 @@ class NavienCoordinator(DataUpdateCoordinator[NavienData]):
     async def async_setup(self) -> None:
         host = self._host
         for port in self._ports:
-            handler = self._accept_11001 if port == p11001.PORT else self._accept
+            handler = self._accept_11001 if port in p11001.PORTS else self._accept
             server = await asyncio.start_server(handler, host, port)
             self._servers.append(server)
             _LOGGER.info("Listening for NR-40D on %s:%s", host, port)
@@ -237,7 +237,8 @@ class NavienCoordinator(DataUpdateCoordinator[NavienData]):
         self._variant = "11001"
         self._gw = None
         self._set_data(connected=True, peer=peer_text, device=None, status=None)
-        _LOGGER.info("NR-35D connected on port %s from %s", p11001.PORT, peer_text)
+        local = writer.get_extra_info("sockname")
+        _LOGGER.info("NR-35D connected on port %s from %s", local[1] if local else "?", peer_text)
         parser = p11001.FrameParser()
         ping_task = self.hass.async_create_background_task(
             self._ping_loop_11001(writer), "navien-nr40d-ping"

@@ -61,6 +61,11 @@ class FrameTests(unittest.TestCase):
         self.assertEqual([f.type for f in frames], [p11001.T_STATUS, p11001.T_PING])
         self.assertEqual(frames[1].seq, 0x07)
 
+    def test_nr35d_ports(self):
+        self.assertEqual(p11001.PORTS, {6000, *range(11000, 11011)})
+        self.assertNotIn(7000, p11001.PORTS)
+        self.assertTrue({21001, 21002, 21003}.isdisjoint(p11001.PORTS))
+
     def test_ping_ack(self):
         self.assertEqual(parse_one(p11001.build_ping_ack(0x09)).type, 0x80)
 

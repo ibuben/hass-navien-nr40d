@@ -84,6 +84,10 @@ class ProtocolTests(unittest.TestCase):
             parse_ports("")
         with self.assertRaises(ValueError):
             parse_ports("70000")
+        self.assertEqual(parse_ports("6000, 11000-11003,11001"), [6000, 11000, 11001, 11002, 11003])
+        for bad in ("11010-11000", "1-100", "a-b", "0-2", "65535-65536"):
+            with self.assertRaises(ValueError):
+                parse_ports(bad)
 
 
 if __name__ == "__main__":

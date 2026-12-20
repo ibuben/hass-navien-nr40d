@@ -44,7 +44,10 @@ except ImportError:  # unittest without the Home Assistant package
     )
     from protocol import DeviceCaps, NavienStatus, crc16
 
+# The NR-35D tries 6000 and 11000-11010 (seen by its owner); the cloud listens
+# on all of them, so every one of these ports speaks this protocol.
 PORT = 11001
+PORTS = frozenset({6000, *range(11000, 11011)})
 
 T_PING = 0x00
 T_STATUS = 0x02

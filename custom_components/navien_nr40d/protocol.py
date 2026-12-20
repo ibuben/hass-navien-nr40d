@@ -63,13 +63,33 @@ def time_payload(now: datetime.datetime | None = None) -> bytes:
     return bytes([moment.year - 2000, moment.month, moment.day, dow, moment.hour, moment.minute])
 
 
+MAX_PORTS = 64
+
+
 def parse_ports(value: str) -> list[int]:
-    ports = [int(part.strip()) for part in value.split(",") if part.strip()]
+    """Comma-separated ports and ranges, e.g. "7000,21001-21003"; duplicates dropped."""
+    ports: list[int] = []
+    for part in value.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        if "-" in part:
+            low_text, high_text = part.split("-", 1)
+            low, high = int(low_text), int(high_text)
+            if low > high:
+                raise ValueError(f"invalid TCP port range: {part}")
+            span = range(low, high + 1)
+        else:
+            span = range(int(part), int(part) + 1)
+        for port in span:
+            if not 1 <= port <= 65535:
+                raise ValueError(f"invalid TCP port: {port}")
+            if port not in ports:
+                ports.append(port)
+            if len(ports) > MAX_PORTS:
+                raise ValueError(f"at most {MAX_PORTS} TCP ports")
     if not ports:
         raise ValueError("at least one TCP port is required")
-    for port in ports:
-        if not 1 <= port <= 65535:
-            raise ValueError(f"invalid TCP port: {port}")
     return ports
 
 
