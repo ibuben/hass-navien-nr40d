@@ -8,14 +8,18 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN
-from .entity import NavienEntity
+from .entity import NavienEntity, async_add_capability_entity
 
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     coordinator = hass.data[DOMAIN][entry.entry_id]
-    async_add_entities([NavienPowerSwitch(coordinator), NavienAwaySwitch(coordinator)])
+    async_add_entities([NavienPowerSwitch(coordinator)])
+    # The controller on TCP 11001 has no known away command.
+    async_add_capability_entity(
+        entry, coordinator, async_add_entities, NavienAwaySwitch, "away_supported"
+    )
 
 
 class NavienPowerSwitch(NavienEntity, SwitchEntity):
@@ -48,7 +52,10 @@ class NavienAwaySwitch(NavienEntity, SwitchEntity):
 
     @property
     def available(self) -> bool:
-        return super().available and self.status is not None
+        device = self.coordinator.data.device
+        return bool(
+            super().available and self.status is not None and device and device.away_supported
+        )
 
     @property
     def is_on(self) -> bool:

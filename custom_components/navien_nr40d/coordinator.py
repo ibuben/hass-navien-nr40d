@@ -49,6 +49,7 @@ from .const import (
     WATER_TEMP_MAX,
     WATER_TEMP_MIN,
 )
+from . import protocol_11001 as p11001
 from .protocol import (
     DeviceCaps,
     Frame,
@@ -77,6 +78,8 @@ class NavienCoordinator(DataUpdateCoordinator[NavienData]):
         self._query_task: asyncio.Task[None] | None = None
         self._gw: bytes | None = None
         self._proto = 1
+        # Protocol of the current connection: "f7" or "11001" (see protocol_11001.py).
+        self._variant = "f7"
 
     @property
     def _host(self) -> str:
@@ -117,7 +120,8 @@ class NavienCoordinator(DataUpdateCoordinator[NavienData]):
     async def async_setup(self) -> None:
         host = self._host
         for port in self._ports:
-            server = await asyncio.start_server(self._accept, host, port)
+            handler = self._accept_11001 if port == p11001.PORT else self._accept
+            server = await asyncio.start_server(handler, host, port)
             self._servers.append(server)
             _LOGGER.info("Listening for NR-40D on %s:%s", host, port)
         self.async_set_updated_data(self.data)
@@ -150,7 +154,9 @@ class NavienCoordinator(DataUpdateCoordinator[NavienData]):
         try:
             while True:
                 await asyncio.sleep(self._poll_interval)
-                if self._writer and self._gw:
+                if self._writer and self._variant == "11001":
+                    await self.async_query()
+                elif self._writer and self._gw:
                     await self.async_query()
                     polls += 1
                     # Plugging in the boiler's outdoor sensor flips a capability flag.
@@ -167,6 +173,7 @@ class NavienCoordinator(DataUpdateCoordinator[NavienData]):
         if self._writer:
             self._writer.close()
         self._writer = writer
+        self._variant = "f7"
         self._gw = None
         # Capabilities belong to this connection, never authorize a command
         # using a previous controller's device information.
@@ -204,6 +211,92 @@ class NavienCoordinator(DataUpdateCoordinator[NavienData]):
             except Exception:  # noqa: BLE001
                 pass
             _LOGGER.info("NR-40D disconnected (%s)", peer_text)
+
+    async def _accept_11001(
+        self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter
+    ) -> None:
+        """Connection from the controller variant that uses TCP 11001."""
+        peer = writer.get_extra_info("peername")
+        peer_text = f"{peer[0]}:{peer[1]}" if peer else "unknown"
+        if self._writer:
+            self._writer.close()
+        self._writer = writer
+        self._variant = "11001"
+        self._gw = None
+        self._set_data(connected=True, peer=peer_text, device=None, status=None)
+        _LOGGER.info("NR-40D (port %s protocol) connected from %s", p11001.PORT, peer_text)
+        parser = p11001.FrameParser()
+        ping_task = self.hass.async_create_background_task(
+            self._ping_loop_11001(writer), "navien-nr40d-ping"
+        )
+        try:
+            await self.async_query()
+            while True:
+                chunk = await reader.read(4096)
+                if not chunk or self._writer is not writer:
+                    break
+                frames, junk = parser.feed(chunk)
+                if junk:
+                    _LOGGER.debug("Skipped %d unknown bytes: %s", len(junk), junk.hex(" "))
+                for frame in frames:
+                    if self._writer is not writer:
+                        break
+                    await self._handle_frame_11001(frame)
+        except asyncio.CancelledError:
+            raise
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.info("NR-40D connection from %s closed: %s", peer_text, err)
+        finally:
+            ping_task.cancel()
+            if self._writer is writer:
+                self._writer = None
+                self._set_data(connected=False, peer=None)
+            writer.close()
+            try:
+                await writer.wait_closed()
+            except Exception:  # noqa: BLE001
+                pass
+            _LOGGER.info("NR-40D disconnected (%s)", peer_text)
+
+    async def _ping_loop_11001(self, writer: asyncio.StreamWriter) -> None:
+        try:
+            while self._writer is writer and not writer.is_closing():
+                await asyncio.sleep(p11001.PING_INTERVAL)
+                if self._writer is not writer or writer.is_closing():
+                    return
+                await self._send_raw(p11001.build_ping())
+        except asyncio.CancelledError:
+            return
+        except HomeAssistantError as err:
+            _LOGGER.debug("Ping failed: %s", err)
+
+    async def _handle_frame_11001(self, frame: p11001.Frame) -> None:
+        _LOGGER.debug("RX %s", frame)
+        if frame.type == p11001.T_PING:
+            await self._send_raw(p11001.build_ping_ack(frame.seq))
+            return
+        if frame.type == p11001.T_STATUS and frame.gw:
+            if self._gw and self._gw != frame.gw:
+                self._set_data(device=None, status=None)
+            self._gw = frame.gw
+            self._set_data(
+                status=p11001.decode_status(frame),
+                device=p11001.decode_device(frame),
+                gateway_id=frame.gw.hex(),
+            )
+
+    async def _control_11001(self, code: int, value: int = 0, seq: int = p11001.SEQ_SETPOINT) -> None:
+        if self._writer is None or not self._gw:
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="tcp_send_failed")
+        # The controller answers every command with a status frame.
+        await self._send_raw(p11001.build_control(self._gw, code, value, seq))
+
+    def _require_f7(self) -> None:
+        """Commands that are only known for the F7 controller."""
+        if self._variant != "f7":
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="unsupported_by_controller"
+            )
 
     async def _handle_frame(self, frame: Frame) -> None:
         writer = self._writer
@@ -309,9 +402,13 @@ class NavienCoordinator(DataUpdateCoordinator[NavienData]):
         _LOGGER.debug("TX %s", packet.hex(" "))
 
     async def async_query(self) -> None:
-        await self._send(CMD_QUERY, b"\x00")
+        if self._variant == "11001":
+            await self._send_raw(p11001.build_hello())
+        else:
+            await self._send(CMD_QUERY, b"\x00")
 
     async def async_control(self, mode: int, value: int | None = None) -> None:
+        self._require_f7()
         if type(mode) is not int or (value is not None and type(value) is not int):
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="invalid_control_payload")
         try:
@@ -331,13 +428,19 @@ class NavienCoordinator(DataUpdateCoordinator[NavienData]):
             return
 
     async def async_set_power(self, on: bool) -> None:
+        if self._variant == "11001":
+            # Power on restores the last heating mode.
+            code = p11001.CTRL_POWER_ON if on else p11001.CTRL_POWER_OFF
+            await self._control_11001(code, 0, p11001.SEQ_POWER)
+            return
         await self.async_control(MODE_POWER_ON if on else MODE_POWER_OFF)
 
     async def async_set_away(self, on: bool) -> None:
+        self._require_f7()
         await self.async_control(MODE_GOOUT_ON if on else MODE_GOOUT_OFF)
 
     @staticmethod
-    def _checked_temperature(temperature: float, minimum: float, maximum: float) -> int:
+    def _checked_temperature(temperature: float, minimum: float, maximum: float) -> float:
         try:
             value = float(temperature)
         except (TypeError, ValueError, OverflowError) as err:
@@ -347,21 +450,32 @@ class NavienCoordinator(DataUpdateCoordinator[NavienData]):
                 translation_domain=DOMAIN, translation_key="temperature_out_of_range",
                 translation_placeholders={"minimum": str(minimum), "maximum": str(maximum)},
             )
-        return whole_degrees(value)
+        return value
 
     async def async_set_room_temp(self, temperature: float) -> None:
         device = self.data.device
         minimum = device.room_temp_min if device else ROOM_TEMP_MIN
         maximum = device.room_temp_max if device else ROOM_TEMP_MAX
-        await self.async_control(MODE_INSIDE_HEAT, self._checked_temperature(temperature, minimum, maximum))
+        value = self._checked_temperature(temperature, minimum, maximum)
+        if self._variant == "11001":
+            # Also switches the controller to room-thermostat mode.
+            await self._control_11001(p11001.CTRL_ROOM_TEMP, p11001.half_degrees(value))
+            return
+        await self.async_control(MODE_INSIDE_HEAT, whole_degrees(value))
 
     async def async_set_water_temp(self, temperature: float) -> None:
         device = self.data.device
         minimum = device.water_temp_min if device else WATER_TEMP_MIN
         maximum = device.water_temp_max if device else WATER_TEMP_MAX
-        await self.async_control(MODE_ONDOL_HEAT, self._checked_temperature(temperature, minimum, maximum))
+        value = self._checked_temperature(temperature, minimum, maximum)
+        if self._variant == "11001":
+            # Also switches the controller to flow-temperature mode.
+            await self._control_11001(p11001.CTRL_WATER_TEMP, p11001.half_degrees(value))
+            return
+        await self.async_control(MODE_ONDOL_HEAT, whole_degrees(value))
 
     async def async_set_dhw_temp(self, temperature: float) -> None:
+        self._require_f7()
         try:
             target = whole_degrees(temperature)
         except (TypeError, ValueError, OverflowError) as err:
@@ -374,12 +488,14 @@ class NavienCoordinator(DataUpdateCoordinator[NavienData]):
         await self.async_control(MODE_WATER_SET_TEMP, target)
 
     async def async_set_hot_water_only(self) -> None:
+        self._require_f7()
         device = self.data.device
         if not device or not device.hot_water_only_supported:
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="hot_water_only_unsupported")
         await self.async_control(MODE_HOT_WATER_ONLY)
 
     async def async_set_dhw_level(self, level: int) -> None:
+        self._require_f7()
         if type(level) is not int or level not in DHW_LEVELS.values():
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="invalid_dhw_level")
         device = self.data.device

@@ -13,7 +13,7 @@
         "data_description": {
           "name": "Display name of the boiler.",
           "host": "Local address to listen on for incoming controller connections.",
-          "ports": "Comma-separated TCP ports.",
+          "ports": "Comma-separated TCP ports. Add 11001 for controllers that connect to the cloud on port 11001.",
           "poll_interval": "Interval for querying the controller, from 10 to 600 seconds."
         }
       }
@@ -39,7 +39,7 @@
         "data_description": {
           "name": "Display name of the boiler.",
           "host": "Local address to listen on for incoming controller connections.",
-          "ports": "Comma-separated TCP ports.",
+          "ports": "Comma-separated TCP ports. Add 11001 for controllers that connect to the cloud on port 11001.",
           "poll_interval": "Interval for querying the controller, from 10 to 600 seconds."
         }
       }
@@ -191,7 +191,7 @@
           "e407": "E407 DHW temperature sensor",
           "e515": "E515 Controller",
           "e517": "E517 DIP switch setting",
-          "e594": "E594 EEPROM",
+          "e594": "E594 EEPROM fault",
           "e615": "E615 Memory",
           "e740": "E740 Outdoor temperature sensor",
           "e782": "E782 No link to main control panel"
@@ -269,6 +269,9 @@
     },
     "tcp_send_failed": {
       "message": "Could not send data to the room controller. Check the connection."
+    },
+    "unsupported_by_controller": {
+      "message": "This command is not known for this controller (TCP 11001 protocol)."
     }
   }
 }

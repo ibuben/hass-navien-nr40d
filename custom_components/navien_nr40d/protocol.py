@@ -95,6 +95,10 @@ class DeviceCaps:
     dhw_temperature_supported: bool = False
     dhw_min_raw: int = 0
     dhw_max_raw: int = 0
+    # Controller variant: "f7" (ports 7000/21001-21003) or "11001".
+    protocol: str = "f7"
+    away_supported: bool = True
+    half_degree_setpoints: bool = False
 
     @property
     def hot_water_only_supported(self) -> bool:
