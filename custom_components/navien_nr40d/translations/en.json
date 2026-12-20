@@ -191,7 +191,7 @@
           "e407": "E407 DHW temperature sensor",
           "e515": "E515 Controller",
           "e517": "E517 DIP switch setting",
-          "e594": "E594 EEPROM",
+          "e594": "E594 EEPROM fault",
           "e615": "E615 Memory",
           "e740": "E740 Outdoor temperature sensor",
           "e782": "E782 No link to main control panel"
